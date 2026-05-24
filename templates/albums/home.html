@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% block title %}Solstice — Gallery{% endblock %}
+{% block content %}
+
+{% if not search_query and not request.user.is_authenticated %}
+<div style="min-height:60vh;display:flex;flex-direction:column;justify-content:flex-end;padding-bottom:3rem;position:relative;overflow:hidden;margin-bottom:3rem;">
+  <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 30% 60%,rgba(192,132,252,0.08) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(232,121,249,0.06) 0%,transparent 50%);pointer-events:none;"></div>
+  <div style="position:absolute;top:0;right:0;width:45%;height:100%;display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;padding:0 0 0 1rem;pointer-events:none;opacity:0.3;">
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);"></div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);margin-top:2rem;"></div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);margin-top:-1rem;"></div>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);"></div>
+  </div>
+  <div style="position:relative;max-width:640px;">
+    <p style="font-size:0.72rem;letter-spacing:0.18em;text-transform:uppercase;color:var(--text-muted);margin-bottom:2rem;">A place for visual storytellers</p>
+    <h1 style="font-family:'Cormorant Garamond',serif;font-size:clamp(3rem,7vw,6rem);font-weight:300;font-style:italic;line-height:1.0;letter-spacing:-0.01em;margin-bottom:2rem;">
+      Light finds<br>its <span style="color:var(--accent);">solstice.</span>
+    </h1>
+    <p style="color:var(--text-muted);max-width:420px;font-size:0.95rem;line-height:1.8;margin-bottom:2.5rem;font-weight:300;">
+      An editorial platform for photographers who understand that every image is a poem written in light.
+    </p>
+    <div class="flex gap-2 items-center">
+      <a href="{% url 'accounts:register' %}" class="btn btn-primary">Begin your work</a>
+      <a href="{% url 'accounts:login' %}" class="btn btn-ghost">Return</a>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="page-header">
+  <div>
+    <h2 class="page-title">
+      {% if search_query %}{{ search_query }}
+      {% elif request.user.is_authenticated %}Your Work
+      {% else %}The Gallery{% endif %}
+    </h2>
+    <p class="page-subtitle">{{ page_obj.paginator.count }} work{{ page_obj.paginator.count|pluralize }}</p>
+  </div>
+  {% if request.user.is_authenticated %}
+    <a href="{% url 'albums:album-create' %}" class="btn btn-primary">+ New Series</a>
+  {% endif %}
+</div>
+
+{% if albums %}
+  <div class="album-grid">
+    {% for album in albums %}
+    <a href="{% url 'albums:album-detail' album.pk %}" class="album-card">
+      {% if album.cover %}
+        <img class="album-cover" src="{{ album.cover.url }}" alt="{{ album.title }}" loading="lazy">
+      {% else %}
+        <div class="album-cover-placeholder">☽</div>
+      {% endif %}
+      <div class="album-info">
+        <div class="album-title">{{ album.title }}</div>
+        <div class="album-meta">
+          <span>{{ album.photo_count }} frame{{ album.photo_count|pluralize }}</span>
+          <span class="badge {% if album.visibility == 'public' %}badge-green{% else %}badge-gray{% endif %}">{{ album.visibility }}</span>
+          {% if album.owner == request.user %}<span class="badge badge-gold">yours</span>{% endif %}
+        </div>
+        <div class="album-meta mt-1" style="font-size:0.68rem;">— {{ album.owner.username }}</div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="flex gap-1 items-center" style="justify-content:center;margin-top:3rem;">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-ghost btn-sm">← prior</a>{% endif %}
+    <span class="text-muted" style="font-size:0.75rem;letter-spacing:0.1em;">{{ page_obj.number }} — {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if search_query %}&q={{ search_query }}{% endif %}" class="btn btn-ghost btn-sm">next →</a>{% endif %}
+  </div>
+  {% endif %}
+
+{% else %}
+  <div class="empty-state">
+    <div class="empty-state-icon">☽</div>
+    <h3 style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:1.5rem;font-weight:400;">{% if search_query %}Nothing found{% else %}The gallery awaits{% endif %}</h3>
+    {% if request.user.is_authenticated and not search_query %}
+      <a href="{% url 'albums:album-create' %}" class="btn btn-primary mt-3">Begin a series</a>
+    {% endif %}
+  </div>
+{% endif %}
+{% endblock %}
